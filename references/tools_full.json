@@ -1,0 +1,3599 @@
+[
+  {
+    "name": "hongdou_search_items",
+    "description": "在文献库中搜索条目，支持标题、作者、年份、标签等多种条件",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "文献库 ID（默认个人文献库）"
+        },
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 5000,
+          "uniqueItems": true
+        },
+        "query": {
+          "type": "string",
+          "description": "搜索关键词（搜索标题、作者、年份）"
+        },
+        "conditions": {
+          "type": "object",
+          "description": "高级搜索条件",
+          "properties": {
+            "itemType": {
+              "type": "string",
+              "description": "条目类型 (journalArticle, book, conferencePaper, etc.)"
+            },
+            "year": {
+              "type": "string",
+              "description": "发表年份"
+            },
+            "creator": {
+              "type": "string",
+              "description": "作者姓名"
+            },
+            "tag": {
+              "type": "string",
+              "description": "标签"
+            },
+            "collection": {
+              "type": "string",
+              "description": "分类名称"
+            }
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_item",
+    "description": "获取指定文献的完整信息，包括元数据、标签、笔记等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "includeEmptyFields": {
+          "type": "boolean",
+          "default": false
+        },
+        "includeRetractionStatus": {
+          "type": "boolean",
+          "default": false
+        },
+        "itemID": {
+          "type": "number",
+          "description": "文献 ID"
+        }
+      },
+      "required": [
+        "itemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_attachments",
+    "description": "获取文献的所有附件（PDF、网页快照等）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "文献 ID"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "itemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_read_pdf",
+    "description": "提取 PDF 文件的文本内容，支持指定页码范围或最大页数",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "number",
+          "description": "附件 ID"
+        },
+        "maxPages": {
+          "type": "number",
+          "description": "最多提取的页数（默认10，最大20）",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "attachmentID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_extract_pdf_metadata",
+    "description": "提取 PDF 文件的元数据，包括页数、标题、作者、创建日期等信息",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "number",
+          "description": "附件 ID"
+        }
+      },
+      "required": [
+        "attachmentID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_statistics",
+    "description": "获取文献库的统计信息，包括文献数量、类型分布、标签统计等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_collections",
+    "description": "获取文献库的分类结构",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recursive": {
+          "type": "boolean",
+          "description": "是否递归获取子分类",
+          "default": true
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_online_search",
+    "description": "检索一个学术渠道。新调用优先使用渠道能力与 V2 检索工具。status 为 awaiting_user 时，请告知用户在红豆窗口中完成登录或验证，再用 taskId 调用 hongdou_online_search_task 获取结果。遵循 pollAfterMs 查询间隔，不要重新发起相同检索，也不要把等待状态当作空结果导入。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "搜索关键词"
+        },
+        "database": {
+          "type": "string",
+          "description": "数据库名称",
+          "enum": [
+            "cnki",
+            "wanfang",
+            "qingti",
+            "arxiv",
+            "pubmed",
+            "ieee",
+            "crossref",
+            "sciencedirect",
+            "semanticscholar",
+            "qingtipatent",
+            "uspto"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "filters": {
+          "type": "object",
+          "description": "搜索过滤条件",
+          "properties": {
+            "year": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "journal": {
+              "type": "string"
+            }
+          }
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "query",
+        "database"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_online_search_capabilities",
+    "description": "获取在线检索渠道、路由、字段、过滤器、排序、资源类型和分页能力的稳定 ID。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "可选渠道 ID 或常用小写别名；省略时返回全部渠道。"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_online_search_v2",
+    "description": "使用 QueryIntent 检索一个或多个渠道，返回逐渠道计划、完整记录和错误。status 为 awaiting_user 时，请引导用户在红豆窗口中完成登录或验证，再用 taskId 调用 hongdou_online_search_task 获取结果。遵循 pollAfterMs 查询间隔，保留其他渠道已完成的结果。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "intent": {
+          "type": "object",
+          "description": "schemaVersion=1 的 QueryIntent；稳定字段 ID 可由 capabilities 工具取得。"
+        }
+      },
+      "required": [
+        "intent"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_online_search_continue",
+    "description": "使用 continuation 继续指定渠道的分页。需要用户登录或验证时，按返回的 taskId 和 nextTool 获取恢复后的该页结果；taskId 不是分页令牌。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "continuation": {
+          "type": "string",
+          "description": "hongdou_online_search_v2 或本工具上次返回的 continuation token。"
+        }
+      },
+      "required": [
+        "continuation"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_patent_publication",
+    "description": "查看 USPTO 申请案卷的公开和授权版本；指定版本后返回可供 hongdou_import_item 导入的 SourceRecord。不会直接导入。",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "recordId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "description": "在线检索返回的 USPTO 申请案卷 recordId"
+        },
+        "version": {
+          "type": "string",
+          "description": "不填则列出版本；pgpub 为申请公开，grant 为授权文本"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_online_search_task",
+    "description": "按 taskId 查询或取消在线检索任务。action=status 读取当前进度或保留的结果，不重复执行检索。等待用户时，请引导用户在红豆完成登录或验证，遵循 pollAfterMs 查询间隔；完成、取消、失败或过期后停止轮询。将返回的记录 ID 导入用户原先指定的分类。action=cancel 只停止本任务。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "status",
+            "cancel"
+          ],
+          "default": "status"
+        }
+      },
+      "required": [
+        "taskId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_fetch_metadata",
+    "description": "按标识符查询文献元数据。status 为 awaiting_user 时，请引导用户在红豆窗口中完成登录或验证，再通过 hongdou_online_search_task 获取结果。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "description": "文献标识符（DOI、ISBN、PMID 等）"
+        },
+        "identifierType": {
+          "type": "string",
+          "description": "标识符类型",
+          "enum": [
+            "doi",
+            "isbn",
+            "issn",
+            "pmid",
+            "arxiv",
+            "applicationNumber",
+            "patentPublicationNumber",
+            "standardNumber",
+            "ieeeArticleNumber",
+            "pii",
+            "auto"
+          ],
+          "default": "auto"
+        }
+      },
+      "required": [
+        "identifier"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_import_item",
+    "description": "将在线搜索结果或元数据导入到文献库",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "description": "兼容版文献元数据；V2 导入时可省略。"
+        },
+        "recordIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "V2 搜索刚返回的 SourceRecord recordId；同一调用只可导入一个 WorkGroup。"
+        },
+        "sourceRecords": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "完整 SourceRecord 数组；优先使用 recordIds 以减少重复传输。"
+        },
+        "searchBatches": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "可选完整 SearchBatch；使用 recordIds 时自动从短期缓存取得。"
+        },
+        "collectionID": {
+          "type": "number",
+          "description": "目标分类 ID（可选）"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "标签列表（可选）"
+        },
+        "downloadPDF": {
+          "type": "boolean",
+          "description": "是否尝试下载 PDF（级联策略：直接URL → 万方 → arXiv → Unpaywall → OpenAlex → Semantic Scholar → PMC）",
+          "default": false
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_notes",
+    "description": "获取文献的所有笔记",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "文献 ID"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "itemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_create_note",
+    "description": "为文献添加笔记，或在文献库/分类中创建独立研究笔记（支持 Markdown 格式）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "文献 ID"
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "独立笔记所在文献库 ID；不与 itemID 同时使用"
+        },
+        "collectionID": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "独立笔记所在分类 ID（可选，必须属于 libraryID）"
+        },
+        "content": {
+          "type": "string",
+          "description": "笔记内容（支持 HTML 或 Markdown）"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "标签列表（可选）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "itemID"
+          ]
+        },
+        {
+          "required": [
+            "libraryID"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_update_note",
+    "description": "修改现有笔记的内容",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expectedDateModified": {
+          "type": "string"
+        },
+        "expectedContentHash": {
+          "type": "string"
+        },
+        "noteID": {
+          "type": "number",
+          "description": "笔记 ID"
+        },
+        "content": {
+          "type": "string",
+          "description": "新的笔记内容"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "noteID",
+        "content"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_user_info",
+    "description": "获取当前用户信息，包括用户名、用户 ID、账户类型等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_user_preferences",
+    "description": "获取用户偏好设置",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "要获取的偏好设置键列表（可选，不提供则返回常用设置）"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_set_user_preference",
+    "description": "设置用户偏好（仅限安全的设置项）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "偏好设置键"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "description": "偏好设置值（可以是字符串、数字或布尔值）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "key",
+        "value"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_data_directory",
+    "description": "获取 Hongdou 数据目录信息，包括路径、大小、文件数量等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_system_info",
+    "description": "获取 Hongdou 系统信息，包括版本、平台、内存使用等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_sync_status",
+    "description": "获取云同步状态，包括最后同步时间、同步进度、错误信息等",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_trigger_sync",
+    "description": "手动触发云同步",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "libraries": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "要同步的库 ID 列表（可选，不提供则同步所有库）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_sync_conflicts",
+    "description": "获取同步冲突列表",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_add_by_doi",
+    "description": "通过 DOI 自动导入文献，包括元数据获取和开放获取 PDF 下载。支持多个 DOI 同时导入。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "doi": {
+          "type": "string",
+          "description": "DOI 标识符，例如 \"10.1038/s41586-021-03819-2\""
+        },
+        "dois": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "多个 DOI 列表（批量导入）"
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加到的分类名称列表"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加的标签列表"
+        },
+        "attachPDF": {
+          "type": "boolean",
+          "description": "是否尝试下载开放获取 PDF",
+          "default": true
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_add_by_url",
+    "description": "通过 URL 导入网页文章或文献，自动识别元数据并将网页保存为 PDF",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "URL 地址"
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加到的分类名称列表"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加的标签列表"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_add_by_isbn",
+    "description": "通过 ISBN 导入图书信息",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "isbn": {
+          "type": "string",
+          "description": "ISBN 号码"
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加到的分类名称列表"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加的标签列表"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "isbn"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_annotations",
+    "description": "获取文献的所有 PDF 注释，包括高亮、评论、下划线等。支持按附件 ID 或条目 ID 查询。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID（获取该条目所有附件的注释）"
+        },
+        "attachmentID": {
+          "type": "number",
+          "description": "附件 ID（获取特定附件的注释）"
+        },
+        "includeImages": {
+          "type": "boolean",
+          "description": "是否包含图片注释",
+          "default": false
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_search_annotations",
+    "description": "在所有 PDF 注释和评论中搜索关键词",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "搜索关键词"
+        },
+        "itemID": {
+          "type": "number",
+          "description": "限定在特定条目中搜索（可选）"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_create_annotation",
+    "description": "在 PDF 附件上创建新的高亮注释",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "number",
+          "description": "附件 ID"
+        },
+        "text": {
+          "type": "string",
+          "description": "高亮的文本内容"
+        },
+        "comment": {
+          "type": "string",
+          "description": "注释评论（可选）"
+        },
+        "color": {
+          "type": "string",
+          "description": "高亮颜色（yellow, red, green, blue, purple）",
+          "default": "yellow"
+        },
+        "pageLabel": {
+          "type": "string",
+          "description": "页码标签"
+        },
+        "position": {
+          "type": "object",
+          "description": "PDF 中的高亮位置（可选）",
+          "properties": {
+            "pageIndex": {
+              "type": "number",
+              "description": "从 0 开始的 PDF 页索引"
+            },
+            "rects": {
+              "type": "array",
+              "description": "高亮矩形列表，每个矩形为 [x1, y1, x2, y2]",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          },
+          "required": [
+            "pageIndex",
+            "rects"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "attachmentID",
+        "text"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_create_collection",
+    "description": "创建新的文献分类（文件夹）。支持创建子分类。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "description": "分类名称"
+        },
+        "parentName": {
+          "type": "string",
+          "description": "父分类名称（可选，用于创建子分类）"
+        },
+        "parentID": {
+          "type": "number",
+          "description": "父分类 ID（可选，优先于 parentName）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_delete_collection",
+    "description": "删除文献分类。注意：分类中的条目不会被删除，只是从分类中移除。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collectionID": {
+          "type": "number",
+          "description": "分类 ID"
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentID": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "collectionName": {
+          "type": "string",
+          "description": "分类名称（如果未提供 collectionID）"
+        },
+        "deleteSubcollections": {
+          "type": "boolean",
+          "description": "是否同时删除子分类",
+          "default": false
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_search_collections",
+    "description": "按名称搜索文献分类",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "query": {
+          "type": "string",
+          "description": "搜索关键词"
+        },
+        "exactMatch": {
+          "type": "boolean",
+          "description": "是否精确匹配",
+          "default": false
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_manage_collections",
+    "description": "批量添加或移除条目到分类中",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "条目 ID 列表"
+        },
+        "addToCollections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "要添加到的分类名称列表"
+        },
+        "removeFromCollections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "要移除的分类名称列表"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "itemIDs"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_collection_items",
+    "description": "获取指定分类中的所有条目",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collectionID": {
+          "type": "number",
+          "description": "分类 ID"
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentID": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "collectionName": {
+          "type": "string",
+          "description": "分类名称（如果未提供 collectionID）"
+        },
+        "recursive": {
+          "type": "boolean",
+          "description": "是否包含子分类的条目",
+          "default": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_search_by_tag",
+    "description": "按标签搜索文献，支持包含和排除逻辑。可以组合多个标签进行 AND 或 OR 搜索。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "必须包含的标签列表（AND 逻辑）"
+        },
+        "anyTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "至少包含其中一个的标签列表（OR 逻辑）"
+        },
+        "excludeTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "排除的标签列表"
+        },
+        "itemType": {
+          "type": "string",
+          "description": "条目类型过滤（journalArticle, book, etc.）"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_search_by_citekey",
+    "description": "通过 BetterBibTeX 引用键或 Extra 字段中的 Citation Key 搜索文献",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string",
+          "description": "引用键，例如 \"smith2020\""
+        }
+      },
+      "required": [
+        "citekey"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_advanced_search",
+    "description": "使用多个条件进行高级搜索，支持标题、作者、年份、DOI、标签等字段的组合查询",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "标题关键词"
+        },
+        "creator": {
+          "type": "string",
+          "description": "作者姓名"
+        },
+        "year": {
+          "type": "string",
+          "description": "发表年份"
+        },
+        "yearFrom": {
+          "type": "string",
+          "description": "年份范围起始"
+        },
+        "yearTo": {
+          "type": "string",
+          "description": "年份范围结束"
+        },
+        "doi": {
+          "type": "string",
+          "description": "DOI"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "标签列表"
+        },
+        "publicationTitle": {
+          "type": "string",
+          "description": "期刊/出版物名称"
+        },
+        "itemType": {
+          "type": "string",
+          "description": "条目类型"
+        },
+        "collection": {
+          "type": "string",
+          "description": "分类名称"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size. The server caps this value at 100.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_update_item",
+    "description": "更新文献条目的元数据，包括标题、摘要、标签、作者等字段",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expectedDateModified": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "creators": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": [
+              "creatorType"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "creatorType": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "firstName": {
+                "type": "string"
+              },
+              "lastName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "标题"
+        },
+        "abstractNote": {
+          "type": "string",
+          "description": "摘要"
+        },
+        "date": {
+          "type": "string",
+          "description": "日期"
+        },
+        "year": {
+          "type": "string",
+          "description": "年份"
+        },
+        "publicationTitle": {
+          "type": "string",
+          "description": "期刊/出版物名称"
+        },
+        "volume": {
+          "type": "string",
+          "description": "卷"
+        },
+        "issue": {
+          "type": "string",
+          "description": "期"
+        },
+        "pages": {
+          "type": "string",
+          "description": "页码"
+        },
+        "DOI": {
+          "type": "string",
+          "description": "DOI"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL"
+        },
+        "tags": {
+          "type": "object",
+          "properties": {
+            "add": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "添加的标签"
+            },
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "移除的标签"
+            },
+            "replace": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "替换所有标签"
+            }
+          }
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "itemID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_find_duplicates",
+    "description": "根据标识符、标题、作者和出版信息识别重复文献，与侧栏共用判重规则，可包含待确认候选",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "searchBy": {
+          "type": "string",
+          "enum": [
+            "all",
+            "title",
+            "doi",
+            "both"
+          ],
+          "description": "候选检索方式：all（DOI、ISBN 和标题）、title（标题）、doi（DOI）、both（DOI 和标题）。所有方式均检查元数据冲突。",
+          "default": "all"
+        },
+        "includeReview": {
+          "type": "boolean",
+          "description": "包含需要人工确认的候选对；候选对可能重叠，不会自动归为同一重复组",
+          "default": false
+        },
+        "minGroupSize": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "最小重复组大小",
+          "default": 2
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page size. The server caps this value at 100.",
+          "default": 10,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_merge_duplicates",
+    "description": "合并重复的文献条目。保留主条目，将其他条目的附件、笔记、标签合并到主条目，然后删除重复项。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "masterItemID": {
+          "type": "number",
+          "description": "主条目 ID（保留此条目）"
+        },
+        "duplicateItemIDs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "要合并的重复条目 ID 列表"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "预览模式，不实际执行合并",
+          "default": false
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "masterItemID",
+        "duplicateItemIDs"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_batch_update_tags",
+    "description": "批量添加、移除或替换多个条目的标签",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "条目 ID 列表"
+        },
+        "addTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "要添加的标签"
+        },
+        "removeTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "要移除的标签"
+        },
+        "replaceTags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "替换所有标签（会清除现有标签）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "itemIDs"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_delete_item",
+    "description": "删除文献条目（放入回收站）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID"
+        },
+        "permanent": {
+          "type": "boolean",
+          "description": "是否永久删除（不放入回收站）",
+          "default": false
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "itemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_pdf_outline",
+    "description": "提取 PDF 文件的目录结构（Table of Contents），包括章节标题和页码",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "number",
+          "description": "PDF 附件 ID"
+        }
+      },
+      "required": [
+        "attachmentID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_item_related",
+    "description": "获取文献条目的所有关联条目（related items）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [
+        "itemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_add_item_relation",
+    "description": "在两个文献条目之间创建关联关系（双向）",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID"
+        },
+        "relatedItemID": {
+          "type": "number",
+          "description": "要关联的条目 ID"
+        },
+        "bidirectional": {
+          "type": "boolean",
+          "description": "是否创建双向关联",
+          "default": true
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "itemID",
+        "relatedItemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_remove_item_relation",
+    "description": "删除两个文献条目之间的关联关系",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "number",
+          "description": "条目 ID"
+        },
+        "relatedItemID": {
+          "type": "number",
+          "description": "要取消关联的条目 ID"
+        },
+        "bidirectional": {
+          "type": "boolean",
+          "description": "是否同时删除反向关联",
+          "default": true
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      },
+      "required": [
+        "itemID",
+        "relatedItemID"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_add_by_bibtex",
+    "description": "通过 BibTeX 格式批量导入文献条目。支持 BibTeX 字符串或文件路径。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "bibtex": {
+          "type": "string",
+          "description": "BibTeX 格式的字符串"
+        },
+        "filePath": {
+          "type": "string",
+          "description": "BibTeX 文件路径（.bib 文件）"
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加到的分类名称列表"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "添加的标签列表"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_export_to_bibtex",
+    "description": "将文献条目导出为 BibTeX 格式",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "要导出的条目 ID 列表"
+        },
+        "collectionID": {
+          "type": "number",
+          "description": "导出整个分类的条目（可选）"
+        },
+        "useBetterBibTeX": {
+          "type": "boolean",
+          "description": "如果安装了 BetterBibTeX，是否使用其导出功能",
+          "default": true
+        },
+        "exportToFile": {
+          "type": "boolean",
+          "description": "是否导出到文件（否则返回字符串）",
+          "default": false
+        },
+        "filePath": {
+          "type": "string",
+          "description": "导出文件路径（exportToFile=true 时需要）"
+        },
+        "requestId": {
+          "type": "string",
+          "description": "Optional idempotency key. Reusing it with identical arguments returns the original result."
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_citation_counts",
+    "description": "查询本地文献的学术被引次数，支持 1–20 个条目。返回来源、来源链接和查询时间；仅 status=ok 时有 count（包括真实的 0）。未找到、元数据不足、专利等不支持类型和网络不可用分别返回状态。默认复用 24 小时服务缓存，force 仅刷新缓存，不绕过上游限流。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "description": "本地条目 ID；查询单篇时也使用数组，如 [123]"
+        },
+        "force": {
+          "type": "boolean",
+          "default": false,
+          "description": "重新查询；仍遵守限流，失败时不返回旧次数"
+        }
+      },
+      "required": [
+        "itemIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_citation_styles",
+    "description": "查询本机已安装且可见的 CSL 引用样式。可按名称或样式 ID 搜索，返回是否支持参考文献表、默认样式及语言；不下载或修改样式。支持 limit/cursor 分页。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "匹配样式名称或完整 ID，不区分大小写"
+        },
+        "hasBibliography": {
+          "type": "boolean",
+          "description": "仅返回是否支持参考文献表的样式；省略时不过滤"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_format_bibliography",
+    "description": "用红豆现有 CSL 引擎为 1–100 篇本地文献生成参考文献表，返回 text 或 html。省略 styleID 时沿用详情面板默认样式；显式指定的样式必须已安装且支持参考文献表。不写剪贴板、不修改样式偏好。请先用 hongdou_get_citation_styles 查找样式。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "description": "普通文献 ID；CSL 样式决定参考文献表的排序"
+        },
+        "styleID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "description": "已安装样式的完整 ID"
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+          "maxLength": 50,
+          "description": "CSL 语言，如 zh-CN 或 en-US"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "text",
+            "html"
+          ],
+          "default": "text"
+        }
+      },
+      "required": [
+        "itemIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_status",
+    "description": "读取 MCP 服务状态、已注册工具名、读写权限、队列、文献库和本地登录标记。用于会话开始时发现实际可用能力；登录标记不代表远端会话已经验证。不刷新凭据，不返回令牌或账号秘密。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_ui_focus",
+    "description": "被动读取最近主窗口当前标签页及选中文献，供“当前这篇”或“选中的文献”使用。阅读器标签页返回父文献；libraryIDs/collections 是左侧文献库树的选择。不会打开、激活窗口或改变选择。无主窗口时返回 windowAvailable=false。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "最多返回的选中条目摘要数"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_task",
+    "description": "读取通用长任务状态、进度和分页结果",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_cancel_task",
+    "description": "取消通用长任务的后续处理，已保存的数据保留",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_list_item_types",
+    "description": "发现本地文献类型；笔记、附件和批注使用各自专用写入接口",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_item_type_fields",
+    "description": "发现文献类型的字段与作者角色，字段不受面板隐藏状态影响",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "itemType"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_list_items",
+    "description": "无关键词分页浏览指定库或分类，按本地 ID 稳定排序",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "collectionID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "itemType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "includeChildren": {
+          "type": "boolean"
+        },
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 5000,
+          "uniqueItems": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_move_items",
+    "description": "移动到分类，仅移除指定来源分类，保留其他分类并记录撤销",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "sourceCollectionID": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "targetCollectionID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "itemIDs",
+        "sourceCollectionID",
+        "targetCollectionID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_mark_distinct_items",
+    "description": "标记或撤销指定文献对的“不是重复项”，不清空整库排除记录",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "distinct": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "itemIDs",
+        "distinct"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_preview_metadata_update",
+    "description": "联网生成仅补空字段和缺失作者的元数据计划，不修改文献",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "itemIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_apply_metadata_update",
+    "description": "应用已审阅的服务端元数据计划；并发变更会拒绝应用",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "planIDs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "planIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_semantic_index_status",
+    "description": "读取本地语义索引状态，不自动启用或上传文献",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_search_semantic",
+    "description": "语义/Best Match 检索，返回可回查的原文证据；查询向量可能联网并消耗额度",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentItemID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "best-match",
+            "passage"
+          ]
+        },
+        "includeText": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "sourceTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 7,
+          "items": {
+            "type": "string",
+            "enum": [
+              "item_metadata",
+              "attachment_pdf",
+              "attachment_epub",
+              "attachment_html",
+              "attachment_text",
+              "note",
+              "annotation"
+            ]
+          }
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_manage_semantic_index",
+    "description": "显式管理语义索引，预览启用、上传、清空或重建的影响后启动任务",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "enqueue",
+            "reconcile",
+            "sync",
+            "retry-cloud",
+            "rebuild",
+            "clear"
+          ]
+        },
+        "itemIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_document_text",
+    "description": "分页读取原文与真实定位。PDF evidence 视图保留页边表头和可还原的表格行列位置；positions 可一次读取同一 PDF 的多个位置。PDF 页码从 1 开始",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "structured"
+          ]
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "flow",
+            "evidence"
+          ]
+        },
+        "startCharacter": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startPage": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "positions": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "description": "Read two or three PDF positions, such as search readFrom results. They share at most 2000 characters. Omit startPage, startCharacter, maxPages and cursor when using positions.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startPage": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "startCharacter": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "startPage"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "maxCharacters": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128000
+        }
+      },
+      "required": [
+        "attachmentID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_search_document_text",
+    "description": "只在指定 PDF 附件内查找原文字面关键词（大小写不敏感，多个词为 OR）。返回有定位的有限片段及邻近读取位置；未命中不证明全文没有相关事实。不会搜索文献库或外网",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "queries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "startPage": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Pages to scan, not returned passages. Omit to scan up to 50 pages from startPage."
+        },
+        "maxResults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Return 1–5 passages; default 3. Never request more than 5."
+        },
+        "maxCharacters": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 8000,
+          "description": "Total character budget shared by all returned passages; default 2000. Prefer the default for useful context."
+        }
+      },
+      "required": [
+        "attachmentID",
+        "queries"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_recognize_documents",
+    "description": "识别顶层 PDF/EPUB，创建父文献并重新挂载附件，返回任务",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "attachmentIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_import_pdf_annotations",
+    "description": "导入 PDF 内嵌批注（含 NoteExpress），复用原生去重与真实位置，返回任务",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "attachmentIDs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "attachmentIDs"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_analyze_import",
+    "description": "分析 mcp-files 目录中的 RIS、EndNote ENL/ENLX/文本或 BibTeX，不保存文献",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "ris",
+            "endnote",
+            "bibtex"
+          ]
+        }
+      },
+      "required": [
+        "filePath"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_import_file",
+    "description": "按分析结果导入文件，返回可查询/取消的任务，文件变化时拒绝执行",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "analysisID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "collectionID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "importAttachments": {
+          "type": "boolean"
+        },
+        "importNotes": {
+          "type": "boolean"
+        },
+        "importFolders": {
+          "type": "boolean"
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "analysisID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_add_attachment",
+    "description": "从 mcp-files 目录复制或链接附件，不移动源文件",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "parentItemID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "libraryID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "collectionID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "link"
+          ]
+        }
+      },
+      "required": [
+        "filePath"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_provider_status",
+    "description": "发现渠道就绪与会话状态；默认仅本地标记，verify 才调用渠道账号校验",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "minItems": 1,
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "verify": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_open_provider_session",
+    "description": "显式打开渠道原生登录/续期界面，返回任务；close 关闭隔离渠道会话",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "login",
+            "renew",
+            "close"
+          ]
+        }
+      },
+      "required": [
+        "providerId",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_fetch_patent_document",
+    "description": "为已入库专利补取 PDF/XML/阅读副本，验证公开版本并保存附件，返回任务",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "itemID": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "preferredFormat": {
+          "type": "string",
+          "enum": [
+            "pdf",
+            "html",
+            "xml"
+          ]
+        }
+      },
+      "required": [
+        "itemID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_account_status",
+    "description": "区分资料库、UC 会话和 CARSI 状态；默认只读本地，verify 才联网",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "verify": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_open_account_settings",
+    "description": "打开原生账号、CARSI 或权益设置，由用户在红豆完成交互",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "login",
+            "carsi",
+            "entitlements"
+          ]
+        }
+      },
+      "required": [
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "write",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_entitlements",
+    "description": "读取权益与额度摘要，未知额度为 null；refresh 才联网刷新",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_service_status",
+    "description": "检查 embedding、检索、朗读和写作的本地配置，不调用生成或消耗试听额度",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "services": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "enum": [
+              "embedding",
+              "search",
+              "tts",
+              "writing"
+            ]
+          }
+        },
+        "verify": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_get_obsidian_status",
+    "description": "读取 Obsidian provider、插件版本和登记 vault 摘要，不发放配对凭据",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_prepare_obsidian_connection",
+    "description": "打开原生配对设置，模型只接收连接编号，不接收密钥或授权口令",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vaultID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "references",
+              "materials",
+              "noteSync",
+              "liveSync"
+            ]
+          }
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_update_obsidian_plugin",
+    "description": "更新登记 vault 中的受管插件，校验内置包并在失败时回滚",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vaultID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "expectedVersion": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "vaultID",
+        "expectedVersion"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  },
+  {
+    "name": "hongdou_get_livesync_status",
+    "description": "独立 LiveSync 状态与空间摘要，与文献库同步分别报告；refresh 才联网",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_list_livesync_devices",
+    "description": "分页列出独立 LiveSync 设备，不返回设备凭据",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vaultID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Page size. The server caps this value at 100."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "Pagination cursor returned by the previous call."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "read",
+      "hongdou/requiresConfirmation": false
+    }
+  },
+  {
+    "name": "hongdou_revoke_livesync_device",
+    "description": "撤销当前账号下指定独立 LiveSync 设备，预览设备归属及断连影响",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deviceID": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "confirmationToken": {
+          "type": "string",
+          "description": "Short-lived token returned by the preview call for this high-risk operation."
+        }
+      },
+      "required": [
+        "deviceID"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "_meta": {
+      "hongdou/riskLevel": "high",
+      "hongdou/requiresConfirmation": true
+    }
+  }
+]
