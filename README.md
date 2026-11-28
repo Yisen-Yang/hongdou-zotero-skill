@@ -5,6 +5,8 @@
 [![python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
 [![deps](https://img.shields.io/badge/dependencies-none-brightgreen)](scripts)
 
+English | [中文](README_zh.md)
+
 A [WorkBuddy](https://www.workbuddy.cn/) skill for managing reference libraries built on the Zotero codebase — both **Hongdou (红豆智能文献管理)** and **standard Zotero**. It gives an AI agent search, read, organize, annotate, import/export, and structured literature-note workflows through a single zero-dependency Python client.
 
 ## Two backends, one skill

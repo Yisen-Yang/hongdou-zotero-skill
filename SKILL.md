@@ -6,6 +6,17 @@ description: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献
 description_zh: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。"
 description_en: "Manage Hongdou or standard Zotero libraries: search, read, organize, annotate, import/export, and literature-note workflows."
 version: 1.1.0
+author: "Yisen Yang"
+examples_zh:
+- "查一下我文献库里关于衰弱和骨折的文献"
+- "把肌少症分类下的文献导出成 BibTeX"
+- "用两遍法帮我精读这篇 PDF 并生成结构化笔记"
+- "合并我库里的重复条目，先给我看预览"
+examples_en:
+- "Find papers in my library on frailty and fractures"
+- "Export the sarcopenia collection to BibTeX"
+- "Read this PDF with the two-pass method and write a structured note"
+- "Preview duplicate items before merging them"
 agent_created: true
 ---
 
