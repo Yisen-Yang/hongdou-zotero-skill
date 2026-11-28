@@ -17,6 +17,10 @@ zotero 名（zotero_search_items），脚本按实际端点的工具表自动归
   python hongdou_mcp.py status
   python hongdou_mcp.py raw <JSON-RPC 请求体>
 
+失败约定：后端连不上（含 502/超时/端口没开）不打印 traceback，改为输出
+  {"status":"BACKEND_UNAVAILABLE", "endpoint":..., "nextSteps":[...]} 并以退出码 2 结束；
+其他异常输出 {"status":"ERROR",...} 退出码 1。加 --debug（或 HONGDOU_DEBUG=1）才看堆栈。
+
 环境变量（按优先级）：
   ZOTERO_MCP_URL    覆盖 MCP 端点（通用名）
   HONGDOU_MCP_URL   覆盖 MCP 端点（红豆专用名，兼容旧用法）
@@ -29,6 +33,18 @@ import urllib.error
 import urllib.request
 
 DEFAULT_URL = "http://127.0.0.1:18500/mcp"
+EXIT_ERROR = 1
+EXIT_BACKEND_UNAVAILABLE = 2
+
+
+class BackendUnavailable(RuntimeError):
+    """后端不可用（连接失败、502、超时）。携带端点与 HTTP 状态便于诊断。"""
+
+    def __init__(self, url, reason, http_status=None):
+        self.url = url
+        self.reason = reason
+        self.http_status = http_status
+        super().__init__(reason)
 # 类别表用短名（不含前缀），运行时按端点实际前缀拼接
 TOOL_CATEGORIES = {
     "检索": ["search_items", "advanced_search", "search_by_tag", "search_by_citekey",
@@ -71,12 +87,17 @@ def rpc(url, payload, timeout=60):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+        except Exception:  # noqa: BLE001
+            pass
+        raise BackendUnavailable(url, f"HTTP {exc.code} {detail}".strip(), exc.code) from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(
-            f"无法连接 MCP（{url}）：{exc}。\n"
-            "红豆：确认已启动且内置 MCP 可用；原版 Zotero 无内置 MCP，"
-            "请改用 zotero-cli（见 references/zotero_cli.md）或设置 ZOTERO_MCP_URL。"
-        ) from exc
+        raise BackendUnavailable(url, f"连接失败：{getattr(exc, 'reason', exc)}") from exc
+    except (TimeoutError, OSError) as exc:
+        raise BackendUnavailable(url, f"连接超时或中断：{exc}") from exc
     raw = raw.strip()
     if raw.startswith("event:"):
         lines = [l[5:].strip() for l in raw.splitlines() if l.startswith("data:")]
@@ -84,7 +105,7 @@ def rpc(url, payload, timeout=60):
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"MCP 返回非 JSON：{raw[:500]}") from exc
+        raise RuntimeError(f"MCP 返回非 JSON（端点可能是代理或非 MCP 服务）：{raw[:300]}") from exc
 
 
 def probe():
@@ -224,8 +245,44 @@ def main():
 
 
 if __name__ == "__main__":
+    debug = "--debug" in sys.argv or bool(os.environ.get("HONGDOU_DEBUG"))
+    if "--debug" in sys.argv:
+        sys.argv.remove("--debug")
     try:
         main()
-    except Exception as exc:
-        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
-        sys.exit(1)
+    except BackendUnavailable as exc:
+        if debug:
+            raise
+        print(json.dumps({
+            "status": "BACKEND_UNAVAILABLE",
+            "endpoint": exc.url,
+            "httpStatus": exc.http_status,
+            "error": exc.reason,
+            "diagnosis": (
+                "502 通常说明请求被代理或网关接管，本地没有服务；端口没开则说明红豆/Zotero 未运行或 MCP 未启用。"
+                if exc.http_status == 502 else
+                "先确认红豆已启动且内置 MCP 开启（面板 → 设置 → MCP Server）。"
+            ),
+            "nextSteps": [
+                "python scripts/doctor.py --text          # 一次看清 MCP / 本地 API / 离线库 三通道",
+                "红豆：启动后重试；原版 Zotero 无内置 MCP → 用 zotero_api.py 或 hongdou_offline.py",
+                "只读需求：python scripts/hongdou_offline.py stats",
+                "全断时：按 references/degraded_mode.md 交付方案，不要报假条数",
+            ],
+            "note": "此结果不是「0 条文献」，而是「未取到数据」。",
+        }, ensure_ascii=False, indent=2))
+        sys.exit(EXIT_BACKEND_UNAVAILABLE)
+    except Exception as exc:  # noqa: BLE001
+        if debug:
+            raise
+        print(json.dumps({
+            "status": "ERROR",
+            "script": "hongdou_mcp.py",
+            "error": f"{type(exc).__name__}: {exc}",
+            "nextSteps": [
+                "python scripts/doctor.py --text 确认通道状态",
+                "工具名与参数先用 python scripts/hongdou_mcp.py discover --category 检索 核对",
+                "加 --debug 重跑看堆栈",
+            ],
+        }, ensure_ascii=False, indent=2))
+        sys.exit(EXIT_ERROR)

@@ -1,6 +1,6 @@
 # hongdou-zotero-skill
 
-[![version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/Yisen-Yang/hongdou-zotero-skill)
+[![version](https://img.shields.io/badge/version-1.2.0-blue)](https://github.com/Yisen-Yang/hongdou-zotero-skill)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
 [![deps](https://img.shields.io/badge/dependencies-none-brightgreen)](scripts)
@@ -48,6 +48,9 @@ git clone https://github.com/Yisen-Yang/hongdou-zotero-skill.git
 ## 快速开始
 
 ```bash
+# 第一步：环境自检，一条命令判定可用通道（ONLINE / API_ONLY / OFFLINE / DEGRADED）
+python scripts/doctor.py --text
+
 # 探测后端（红豆 vs 兼容 Zotero 的 MCP）
 python scripts/hongdou_mcp.py detect
 
@@ -70,11 +73,13 @@ python scripts/hongdou_mcp.py call hongdou_get_statistics
 
 | 环境变量 | 默认值 | 用途 |
 |---|---|---|
-| `ZOTERO_MCP_URL` | — | 覆盖 MCP 端点（优先） |
-| `HONGDOU_MCP_URL` | `http://127.0.0.1:18500/mcp` | 覆盖 MCP 端点（旧名） |
+| `ZOTERO_MCP_URL` | `http://127.0.0.1:18500/mcp` | 覆盖 MCP 端点（优先） |
+| `HONGDOU_MCP_URL` | — | 覆盖 MCP 端点（旧名） |
+| `ZOTERO_API_URL` | 先试 `:18500`，再试 `:23119` | 覆盖本地 HTTP API 根地址 |
+| `ZOTERO_API_KEY` | — | 本地 API key（也可 `authorize --save` 落到 `~/.zotero_api_key`） |
 | `HONGDOU_DB` / `ZOTERO_DB` | 自动探测 | 覆盖离线只读模式的 SQLite 路径 |
 
-数据库自动探测顺序：环境变量 → 红豆 `prefs.js` 的 dataDir → Zotero `prefs.js` 的 dataDir → `~/Zotero/zotero.sqlite`。
+数据库自动探测顺序：环境变量 → 红豆 `prefs.js` 的 dataDir → Zotero `prefs.js` 的 dataDir → `~/Zotero/zotero.sqlite`（Windows / macOS / Linux 三平台均尝试）。显式设置环境变量时只探测该值，不会静默回落到默认端口。
 
 **开启写权限**——红豆默认关闭本地 API：
 
@@ -92,27 +97,57 @@ python scripts/hongdou_mcp.py call hongdou_get_statistics
 红豆运行时会独占 `zotero.sqlite`。`scripts/hongdou_offline.py` 把数据库连同 WAL/SHM 复制到临时目录后查询——只读，绝不触碰原库：
 
 ```bash
+python scripts/hongdou_offline.py candidates      # 列出所有候选路径与存在性
 python scripts/hongdou_offline.py locate
 python scripts/hongdou_offline.py stats
 python scripts/hongdou_offline.py search "fracture" --limit 20
 python scripts/hongdou_offline.py export --format ris
 ```
 
+## 本地 HTTP API（第二通道）
+
+MCP 不可用但红豆/Zotero 仍在运行时，走本地 API。写操作自动重取 `version` 并带 `If-Unmodified-Since-Version`，不会踩 428：
+
+```bash
+python scripts/zotero_api.py ping
+python scripts/zotero_api.py collections
+python scripts/zotero_api.py items --limit 20 --q 关键词
+python scripts/zotero_api.py authorize --save            # 取持久 key（弹窗选「始终允许」）
+python scripts/zotero_api.py patch ITEMKEY --json '{"collections":["COLLKEY"]}'
+```
+
+## 机器上没有文献库时
+
+如果本机没装红豆/Zotero，或装在别的用户目录、程序从未启动过，三条通道会同时失效。这个技能**不会抛 traceback，也不会拿 0 冒充数据**：
+
+- `doctor.py` 返回 `mode=DEGRADED`，并给出下一步；
+- 取数脚本输出 `{"status":"NO_LIBRARY","searched":[...],"nextSteps":[...]}`，退出码 3；
+- 助手按 [`references/degraded_mode.md`](references/degraded_mode.md) 交付四件套：诊断 + 用户侧可执行命令 + 可直接用的结构（空表模板、完整调用参数、已核验 styleID）+ 恢复后的复跑清单。
+
+数量一律写「未取数」，不写 `0`；未执行的写操作标「未执行」并给原因。
+
 ## 故障排查
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
-| 连不上 18500 端口 | 红豆未启动 / 原版 Zotero 无内置 MCP | 启动红豆，或改用离线桥接 / `zotero-cli` |
+| `mode=DEGRADED` | 三条通道全断 | 按 `references/degraded_mode.md` 交付，数量写「未取数」 |
+| 连不上 18500 端口 | 红豆未启动 / 原版 Zotero 无内置 MCP | 启动红豆，或改用本地 API / 离线桥接 / `zotero-cli` |
+| 连不上且返回 `502` | 请求被代理或网关接管，本地无服务 | 不要重试同一端点；`doctor.py --text` 看三通道 |
 | `403 Local API is not enabled` | 本地 API 开关关闭 | 按上面三步开启 |
+| `412` / `428` | 条目版本已变 | `zotero_api.py patch` 会重取 version，直接重跑 |
 | `database is locked` | 红豆正在运行 | 用离线桥接，勿直连 |
 | 写入被拒 | `writeEnabled: false` 或等待本地确认 | 查 `status`；在红豆窗口点确认 |
 | 语义检索无结果 | 索引未建 | 先 `hongdou_get_semantic_index_status`，再 `hongdou_manage_semantic_index` |
 
 ## 目录结构
 
-- `SKILL.md` — 触发词、前置检查、工作流、故障排查
+- `SKILL.md` — 触发词、三态自检、通道阶梯、输出规则、故障排查
+- `scripts/doctor.py` — 三通道自检与 mode 判定
 - `scripts/hongdou_mcp.py` — 零依赖 MCP 客户端（`detect`/`discover`/`call`/`quick`/`status`/`raw`）
-- `scripts/hongdou_offline.py` — 红豆/Zotero SQLite 快照只读桥接（10 个命令）
+- `scripts/zotero_api.py` — 本地 HTTP API 通道（读 + 带版本保护的写）
+- `scripts/hongdou_offline.py` — 红豆/Zotero SQLite 快照只读桥接（11 个命令）
+- `references/degraded_mode.md` — 无后端交付协议（四件套 + 数量口径 + 六类任务模板）
+- `references/citation_styles.md` — 已核验 CSL styleID 表
 - `references/zotero_cli.md` — 原版 Zotero 通过 `zotero-cli` 读写
 - `references/tools_full.json` — 红豆 88 个工具的完整 JSON Schema
 - `references/tools_cheatsheet.md` — 按类别整理的工具速查表
@@ -120,6 +155,15 @@ python scripts/hongdou_offline.py export --format ris
 - `references/installation.md` — 安装、环境适配、API 开启步骤
 
 ## 变更记录
+
+### 1.2.0
+- 新增 `doctor.py`：一条命令判定 `ONLINE` / `API_ONLY` / `OFFLINE` / `DEGRADED`，永不抛 traceback
+- 新增 `zotero_api.py`：本地 HTTP API 通道，写自动带 `If-Unmodified-Since-Version`
+- 新增 `references/degraded_mode.md`：三通道全断时的交付协议（诊断 + 命令 + 结构 + 复跑），数量口径禁止用 0 冒充
+- 新增 `references/citation_styles.md`：25 个已核验 styleID，标注 3 个常见拼错坑
+- 所有脚本改为结构化错误输出（`status` + `nextSteps` + 语义化退出码），不再打印 traceback
+- 数据库定位支持 Windows / macOS / Linux，`prefs.js` 转义解析不再破坏中文路径
+- 显式设置环境变量时只探测该端点，不再静默回落到默认端口
 
 ### 1.1.0
 - 自动探测后端（红豆 MCP vs 兼容 Zotero 的 MCP）
