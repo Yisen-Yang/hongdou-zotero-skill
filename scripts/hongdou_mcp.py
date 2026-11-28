@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""红豆智能文献管理 MCP 客户端（零第三方依赖）。
+"""文献管理 MCP 客户端（零第三方依赖，兼容红豆与原版 Zotero）。
 
-红豆内置 MCP Server（默认 http://127.0.0.1:18500/mcp），提供 88 个工具，
-覆盖检索、读取、写入、批注、PDF、在线检索、同步等。本脚本封装 JSON-RPC
-调用，供 WorkBuddy 以命令行方式使用。
+后端自动探测：
+  1. 红豆内置 MCP —— http://127.0.0.1:18500/mcp，工具前缀 hongdou_（88 个）
+  2. 其他兼容 MCP 端点（工具前缀 zotero_）—— 用 Zotero_MCP_URL 指定
+  3. 原版 Zotero 无内置 MCP，改用 zotero-cli，见 references/zotero_cli.md
+
+工具名可写短名（search_items）、红豆名（hongdou_search_items）或
+zotero 名（zotero_search_items），脚本按实际端点的工具表自动归一化。
 
 用法：
+  python hongdou_mcp.py detect                       # 探测后端与工具前缀
   python hongdou_mcp.py discover [--category 检索]
   python hongdou_mcp.py call <工具名> [--arg key=value ...] [--json '{"k":v}']
   python hongdou_mcp.py quick <关键词> [--limit N]
   python hongdou_mcp.py status
   python hongdou_mcp.py raw <JSON-RPC 请求体>
 
-环境变量：
-  HONGDOU_MCP_URL   覆盖默认 MCP 端点
+环境变量（按优先级）：
+  ZOTERO_MCP_URL    覆盖 MCP 端点（通用名）
+  HONGDOU_MCP_URL   覆盖 MCP 端点（红豆专用名，兼容旧用法）
 """
 import argparse
 import json
@@ -23,42 +29,41 @@ import urllib.error
 import urllib.request
 
 DEFAULT_URL = "http://127.0.0.1:18500/mcp"
+# 类别表用短名（不含前缀），运行时按端点实际前缀拼接
 TOOL_CATEGORIES = {
-    "检索": ["hongdou_search_items", "hongdou_advanced_search", "hongdou_search_by_tag",
-             "hongdou_search_by_citekey", "hongdou_list_items", "hongdou_search_semantic",
-             "hongdou_get_collection_items", "hongdou_search_collections"],
-    "读取": ["hongdou_get_item", "hongdou_get_attachments", "hongdou_get_notes",
-             "hongdou_get_annotations", "hongdou_get_statistics", "hongdou_get_collections",
-             "hongdou_get_item_related", "hongdou_get_pdf_outline"],
-    "全文": ["hongdou_read_pdf", "hongdou_get_document_text", "hongdou_search_document_text",
-             "hongdou_extract_pdf_metadata"],
-    "写入": ["hongdou_create_note", "hongdou_update_note", "hongdou_update_item",
-             "hongdou_create_collection", "hongdou_delete_collection", "hongdou_manage_collections",
-             "hongdou_move_items", "hongdou_batch_update_tags", "hongdou_delete_item",
-             "hongdou_add_item_relation", "hongdou_remove_item_relation"],
-    "导入": ["hongdou_add_by_doi", "hongdou_add_by_url", "hongdou_add_by_isbn",
-             "hongdou_add_by_bibtex", "hongdou_import_item", "hongdou_import_file",
-             "hongdou_analyze_import", "hongdou_add_attachment"],
-    "导出": ["hongdou_export_to_bibtex", "hongdou_format_bibliography", "hongdou_get_citation_styles"],
-    "整理": ["hongdou_find_duplicates", "hongdou_merge_duplicates", "hongdou_mark_distinct_items",
-             "hongdou_preview_metadata_update", "hongdou_apply_metadata_update"],
-    "在线": ["hongdou_online_search_v2", "hongdou_online_search_capabilities", "hongdou_online_search_continue",
-             "hongdou_online_search_task", "hongdou_fetch_metadata", "hongdou_get_citation_counts",
-             "hongdou_get_provider_status"],
-    "系统": ["hongdou_get_status", "hongdou_get_system_info", "hongdou_get_user_info",
-             "hongdou_get_data_directory", "hongdou_get_sync_status", "hongdou_trigger_sync",
-             "hongdou_get_task", "hongdou_cancel_task", "hongdou_get_ui_focus"],
+    "检索": ["search_items", "advanced_search", "search_by_tag", "search_by_citekey",
+             "list_items", "search_semantic", "get_collection_items", "search_collections"],
+    "读取": ["get_item", "get_item_metadata", "get_attachments", "get_item_children",
+             "get_notes", "get_annotations", "get_statistics", "get_collections",
+             "get_item_related", "get_pdf_outline"],
+    "全文": ["read_pdf", "read_pdf_pages", "get_document_text", "search_document_text",
+             "extract_pdf_metadata", "get_page_layout"],
+    "写入": ["create_note", "manage_note", "update_note", "update_item",
+             "create_collection", "delete_collection", "manage_collections",
+             "move_items", "batch_update_tags", "delete_item", "set_item_collections",
+             "add_item_relation", "remove_item_relation"],
+    "导入": ["add_item", "add_by_doi", "add_by_url", "add_by_isbn", "add_by_bibtex",
+             "import_item", "import_file", "analyze_import", "add_attachment"],
+    "导出": ["export_to_bibtex", "export_bibliography", "format_bibliography", "get_citation_styles"],
+    "整理": ["find_duplicates", "merge_duplicates", "mark_distinct_items",
+             "preview_metadata_update", "apply_metadata_update"],
+    "在线": ["online_search", "online_search_v2", "online_search_capabilities",
+             "online_search_continue", "online_search_task", "fetch_metadata",
+             "get_citation_counts", "get_provider_status"],
+    "系统": ["get_status", "get_system_info", "get_user_info", "get_user_preferences",
+             "set_user_preference", "get_data_directory", "get_sync_status", "trigger_sync",
+             "get_task", "cancel_task", "get_ui_focus", "write_capabilities"],
 }
 
 
 def endpoint():
-    return os.environ.get("HONGDOU_MCP_URL", DEFAULT_URL)
+    return os.environ.get("ZOTERO_MCP_URL") or os.environ.get("HONGDOU_MCP_URL") or DEFAULT_URL
 
 
-def rpc(payload, timeout=60):
+def rpc(url, payload, timeout=60):
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
-        endpoint(), data=data,
+        url, data=data,
         headers={"Content-Type": "application/json",
                  "Accept": "application/json, text/event-stream"},
         method="POST",
@@ -68,12 +73,12 @@ def rpc(payload, timeout=60):
             raw = resp.read().decode("utf-8", "replace")
     except urllib.error.URLError as exc:
         raise RuntimeError(
-            f"无法连接红豆 MCP（{endpoint()}）：{exc}。请确认红豆已启动，且设置→高级→"
-            "「允许其他应用通信」与本地 API 已开启。"
+            f"无法连接 MCP（{url}）：{exc}。\n"
+            "红豆：确认已启动且内置 MCP 可用；原版 Zotero 无内置 MCP，"
+            "请改用 zotero-cli（见 references/zotero_cli.md）或设置 ZOTERO_MCP_URL。"
         ) from exc
     raw = raw.strip()
     if raw.startswith("event:"):
-        # SSE 格式：取最后一个 data: 行
         lines = [l[5:].strip() for l in raw.splitlines() if l.startswith("data:")]
         raw = lines[-1] if lines else raw
     try:
@@ -82,11 +87,50 @@ def rpc(payload, timeout=60):
         raise RuntimeError(f"MCP 返回非 JSON：{raw[:500]}") from exc
 
 
+def probe():
+    """探测端点，返回 (url, 工具名列表, 前缀)。"""
+    url = endpoint()
+    result = rpc(url, {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+    tools = result.get("result", {}).get("tools", [])
+    names = [t["name"] for t in tools]
+    prefixes = {}
+    for n in names:
+        for p in ("hongdou_", "zotero_"):
+            if n.startswith(p):
+                prefixes[p] = prefixes.get(p, 0) + 1
+    prefix = max(prefixes, key=prefixes.get) if prefixes else ""
+    return url, names, prefix, prefixes
+
+
+def resolve(name, names, prefix):
+    """把任意写法归一化为端点实际工具名。"""
+    if name in names:
+        return name
+    short = name
+    for p in ("hongdou_", "zotero_"):
+        if short.startswith(p):
+            short = short[len(p):]
+            break
+    candidates = [f"{prefix}{short}", f"hongdou_{short}", f"zotero_{short}"]
+    for c in candidates:
+        if c in names:
+            return c
+    # 模糊匹配：忽略前缀后相同即可
+    for n in names:
+        bare = n.split("_", 1)[1] if "_" in n else n
+        if bare == short:
+            return n
+    raise RuntimeError(f"端点不支持工具 {name}。相近工具："
+                       + ", ".join(n for n in names if short[:6] in n)[:400])
+
+
 def call_tool(name, args, timeout=60):
-    result = rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                  "params": {"name": name, "arguments": args}}, timeout=timeout)
+    url, names, prefix, _ = probe()
+    actual = resolve(name, names, prefix)
+    result = rpc(url, {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                       "params": {"name": actual, "arguments": args}}, timeout=timeout)
     if "error" in result:
-        raise RuntimeError(f"{name} 调用失败：{result['error']}")
+        raise RuntimeError(f"{actual} 调用失败：{result['error']}")
     body = result.get("result", {})
     parts = [p.get("text", "") for p in body.get("content", []) if p.get("type") == "text"]
     if not parts:
@@ -98,18 +142,12 @@ def call_tool(name, args, timeout=60):
         return text
 
 
-def list_tools():
-    result = rpc({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
-    return result.get("result", {}).get("tools", [])
-
-
 def parse_kv(pairs):
     out = {}
     for pair in pairs or []:
         if "=" not in pair:
             raise ValueError(f"参数格式应为 key=value：{pair}")
         k, v = pair.split("=", 1)
-        # 尝试解析 JSON 字面量（数字/布尔/数组/对象），失败按字符串
         try:
             out[k] = json.loads(v)
         except json.JSONDecodeError:
@@ -122,15 +160,17 @@ def emit(obj):
 
 
 def main():
-    p = argparse.ArgumentParser(description="红豆文献管理 MCP 客户端")
+    p = argparse.ArgumentParser(description="文献管理 MCP 客户端（红豆 / Zotero 兼容）")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    d = sub.add_parser("discover", help="列出工具，可按类别过滤")
+    sub.add_parser("detect", help="探测后端、工具前缀与数量")
+
+    d = sub.add_parser("discover", help="列出工具，可按类别过滤（短名输入）")
     d.add_argument("--category", help="类别名：检索/读取/全文/写入/导入/导出/整理/在线/系统")
     d.add_argument("--all", action="store_true", help="输出全部工具（含参数 schema）")
 
-    c = sub.add_parser("call", help="调用任意工具")
-    c.add_argument("name", help="工具名，如 hongdou_search_items")
+    c = sub.add_parser("call", help="调用任意工具（支持短名/红豆名/zotero 名）")
+    c.add_argument("name")
     c.add_argument("--arg", action="append", dest="args", help="key=value，可重复")
     c.add_argument("--json", dest="json_args", help="完整参数 JSON 对象")
     c.add_argument("--timeout", type=int, default=60)
@@ -141,32 +181,46 @@ def main():
 
     sub.add_parser("status", help="查看服务状态与读写权限")
     r = sub.add_parser("raw", help="发送原始 JSON-RPC 请求")
-    r.add_argument("payload", help="JSON-RPC 请求体")
+    r.add_argument("payload")
 
     a = p.parse_args()
+
+    if a.cmd == "detect":
+        url, tools, prefix, counts = probe()
+        emit({"endpoint": url, "prefix": prefix, "toolCount": len(tools),
+              "prefixCounts": counts, "product": "红豆" if "hongdou_" in counts else
+              ("Zotero 兼容 MCP" if "zotero_" in counts else "未知")})
+        return
+
     if a.cmd == "discover":
-        tools = list_tools()
+        url, names, prefix, _ = probe()
+        result = rpc(url, {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+        tools = result.get("result", {}).get("tools", [])
         if a.category:
-            wanted = TOOL_CATEGORIES.get(a.category, [])
-            tools = [t for t in tools if t["name"] in wanted]
+            wanted = [f"{prefix}{s}" for s in TOOL_CATEGORIES.get(a.category, [])]
+            tools = [t for t in tools if t["name"] in wanted or
+                     t["name"].split("_", 1)[-1] in TOOL_CATEGORIES.get(a.category, [])]
         if a.all:
             emit(tools)
         else:
             for t in tools:
                 desc = t.get("description", "").replace("\n", " ")[:100]
                 print(f"{t['name']}: {desc}")
-            print(f"[共 {len(tools)} 个工具]")
-    elif a.cmd == "call":
+            print(f"[共 {len(tools)} 个工具，前缀 {prefix or '(无)'}]")
+        return
+
+    args = {}
+    if a.cmd == "call":
         args = parse_kv(a.args)
         if a.json_args:
             args.update(json.loads(a.json_args))
         emit(call_tool(a.name, args, timeout=a.timeout))
     elif a.cmd == "quick":
-        emit(call_tool("hongdou_search_items", {"query": a.keyword, "limit": a.limit}))
+        emit(call_tool("search_items", {"query": a.keyword, "limit": a.limit}))
     elif a.cmd == "status":
-        emit(call_tool("hongdou_get_status", {}))
+        emit(call_tool("get_status", {}))
     elif a.cmd == "raw":
-        emit(rpc(json.loads(a.payload)))
+        emit(rpc(endpoint(), json.loads(a.payload)))
 
 
 if __name__ == "__main__":

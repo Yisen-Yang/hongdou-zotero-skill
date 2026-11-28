@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""红豆文献管理（Zotero 7 内核）只读桥接。
+"""红豆 / 原版 Zotero 只读桥接（Zotero 内核通用）。
 
-红豆运行时独占 zotero.sqlite，本脚本复制主库 + WAL + SHM 到临时目录后查询，
-不触碰原库。输出 JSON，便于 agent 解析。
+程序运行时独占 zotero.sqlite，本脚本复制主库 + WAL + SHM 到临时目录后查询，
+不触碰原库。输出 JSON，便于 agent 解析。自动定位红豆与原版 Zotero 数据库。
 
 用法：
   python hongdou_bridge.py stats
@@ -26,7 +26,61 @@ import sys
 import tempfile
 from pathlib import Path
 
-DB_PATH = Path(os.environ.get("HONGDOU_DB", r"D:\Hongdou\zotero.sqlite"))
+def _data_dir_from_prefs(pref_file):
+    """从 Zotero/红豆的 prefs.js 读取 extensions.zotero.dataDir。"""
+    try:
+        import re
+        text = pref_file.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r'user_pref\(\s*["\']extensions\.zotero\.dataDir["\']\s*,\s*["\'](.+?)["\']\s*\)', text)
+        if m:
+            # Zotero 在 prefs 里用转义的 Windows 路径
+            return Path(m.group(1).replace("\\\\", "\\"))
+    except OSError:
+        pass
+    return None
+
+
+def locate_db():
+    """按优先级定位数据库：环境变量 → 红豆 prefs → 原版 Zotero 默认位置。"""
+    env = os.environ.get("HONGDOU_DB") or os.environ.get("ZOTERO_DB")
+    if env:
+        p = Path(env)
+        if p.exists():
+            return p, "环境变量"
+        raise FileNotFoundError(f"环境变量指定的数据库不存在: {p}")
+
+    # 1) 红豆 profile 的 prefs.js（目录名含中文，用通配符）
+    appdata = Path(os.environ.get("APPDATA", ""))
+    if appdata.exists():
+        for pref in appdata.glob("Hongdou/**/prefs.js"):
+            d = _data_dir_from_prefs(pref)
+            if d:
+                candidate = d / "zotero.sqlite"
+                if candidate.exists():
+                    return candidate, f"红豆 prefs.js ({pref.parent.name})"
+
+    # 2) 原版 Zotero profile 的 prefs.js
+    if appdata.exists():
+        for pref in appdata.glob("Zotero/**/prefs.js"):
+            d = _data_dir_from_prefs(pref)
+            if d:
+                candidate = d / "zotero.sqlite"
+                if candidate.exists():
+                    return candidate, "Zotero prefs.js"
+
+    # 3) 默认位置
+    home = Path.home()
+    for base in (home / "Zotero", home / "Documents" / "Zotero"):
+        candidate = base / "zotero.sqlite"
+        if candidate.exists():
+            return candidate, f"默认位置 ({base.name})"
+
+    raise FileNotFoundError(
+        "未找到 zotero.sqlite。请用 HONGDOU_DB（或 ZOTERO_DB）环境变量指定完整路径。"
+    )
+
+
+DB_PATH, DB_SOURCE = locate_db()
 
 
 def snapshot():
@@ -255,9 +309,14 @@ def cmd_export(cur, args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="红豆文献管理只读桥接")
+    p = argparse.ArgumentParser(description="红豆 / Zotero 文献库只读桥接")
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    def cmd_locate(cur, args):
+        print(json.dumps({"path": str(DB_PATH), "source": DB_SOURCE,
+                          "size": DB_PATH.stat().st_size}, ensure_ascii=False, indent=2))
+
+    sub.add_parser("locate", help="显示自动定位到的数据库路径").set_defaults(func=cmd_locate)
     sub.add_parser("stats", help="总览统计").set_defaults(func=cmd_stats)
     s = sub.add_parser("search", help="关键词检索（标题/摘要/作者）")
     s.add_argument("keyword")

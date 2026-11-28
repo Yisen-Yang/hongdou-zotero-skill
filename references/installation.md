@@ -1,5 +1,14 @@
 # 安装与环境适配
 
+## 支持的库
+
+| 库 | 只读 | 读写 | 依赖 |
+|---|---|---|---|
+| 红豆智能文献管理 v1.3.7+ | 内置 MCP 或离线脚本 | 内置 MCP（需开本地 API） | 无 |
+| 原版 Zotero 7/8/10 | 离线脚本 | zotero-cli（Zotero 10+ 本地 API 授权，或 Web API） | 读写需 `pip install zotero-mcp-server` |
+
+先用 `python scripts/hongdou_mcp.py detect` 判断当前后端。原版 Zotero 的完整接入见 `zotero_cli.md`。
+
 ## 安装
 
 将本 skill 目录放到以下任一位置：
@@ -21,8 +30,9 @@
 
 ## 不同机器适配
 
-- 文献库数据目录：读 `prefs.js` 的 `extensions.zotero.dataDir`，本机为 `D:\Hongdou`；离线脚本用 `HONGDOU_DB` 覆盖，**不要硬编码路径**。
-- MCP 端点：`HONGDOU_MCP_URL` 覆盖，默认 `http://127.0.0.1:18500/mcp`。
+- 文献库数据目录：读 `prefs.js` 的 `extensions.zotero.dataDir`；离线脚本自动探测（环境变量 → 红豆 prefs → Zotero prefs → `~/Zotero`），**不要硬编码路径**。
+- MCP 端点：`ZOTERO_MCP_URL`（优先）或 `HONGDOU_MCP_URL` 覆盖，默认 `http://127.0.0.1:18500/mcp`。
+- 工具名：支持 `search_items` / `hongdou_search_items` / `zotero_search_items` 三种写法，脚本自动归一化。
 - profile 路径：`%APPDATA%\Hongdou\红豆智能文献管理\Profiles\*\prefs.js`（目录中文名在 Git Bash 下显示为乱码，属正常编码问题，用通配符定位）。
 - 工具数量：不同红豆版本工具数可能不是 88，以 `discover` 实际结果为准；重新生成 schema：`python scripts/hongdou_mcp.py discover --all > references/tools_full.json`。
 

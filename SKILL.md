@@ -2,10 +2,10 @@
 name: hongdou-research
 display_name: 红豆文献管理研究助手
 display_name_en: Hongdou Research Assistant
-description: "管理红豆智能文献管理（Hongdou，Zotero 内核）文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。当用户提到红豆、文献库、我的文献、查文献、整理文献、导入 DOI、导出 BibTeX、生成参考文献、查重合并、读 PDF、做文献笔记时使用。触发词：红豆、文献管理、查文献、整理文献库、导入文献、导出 bibtex、生成参考文献、文献笔记、精读论文。"
-description_zh: "管理红豆智能文献管理（Hongdou，Zotero 内核）文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。"
-description_en: "Manage the Hongdou reference library (Zotero-based): search, read, organize, annotate, import/export, and literature-note workflows."
-version: 1.0.0
+description: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。当用户提到红豆、Zotero、文献库、我的文献、查文献、整理文献、导入 DOI、导出 BibTeX、生成参考文献、查重合并、读 PDF、做文献笔记时使用。触发词：红豆、Zotero、文献管理、查文献、整理文献库、导入文献、导出 bibtex、生成参考文献、文献笔记、精读论文。"
+description_zh: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。"
+description_en: "Manage Hongdou or standard Zotero libraries: search, read, organize, annotate, import/export, and literature-note workflows."
+version: 1.1.0
 agent_created: true
 ---
 
@@ -13,21 +13,27 @@ agent_created: true
 
 ## 概述
 
-红豆智能文献管理是国产 Zotero 衍生软件（当前 v1.3.7，内核报 10.0.7），内置 MCP Server，默认监听 `http://127.0.0.1:18500/mcp`，提供 88 个工具。本 skill 通过零依赖 Python 客户端驱动这些工具，覆盖从检索到写入的完整文献管理流程；当 MCP 不可用时，回退到 SQLite 副本只读桥接。
+本 skill 管理两类 Zotero 内核文献库：
 
-## 前置检查（每次会话首次使用时）
+- **红豆智能文献管理**（v1.3.7+）：内置 MCP Server，`http://127.0.0.1:18500/mcp`，88 个 `hongdou_*` 工具，原生支持读写。零依赖客户端直连，能力最全。
+- **原版 Zotero 7/8/10**：无内置 MCP。只读用零依赖 SQLite 桥接；读写用 `zotero-cli`（需安装 `zotero-mcp-server`），详见 `references/zotero_cli.md`。
 
-1. 运行 `python scripts/hongdou_mcp.py status` 确认服务状态。
-2. 检查返回的 `permissions.writeEnabled`：为 `true` 才能写；`localConfirmationRequired: true` 表示敏感操作会在红豆窗口弹确认，需提示用户。
-3. 若连接失败：确认红豆已启动；若报本地 API 未启用，按「故障排查」开启。
+工具名统一归一化：短名（`search_items`）、红豆名（`hongdou_search_items`）、Zotero 名（`zotero_search_items`）三者等价，脚本按端点实际工具表自动映射。
 
-端点可通过环境变量 `HONGDOU_MCP_URL` 覆盖。
+## 前置检查（每次会话首次使用）
+
+1. 运行 `python scripts/hongdou_mcp.py detect` 探测后端，返回 `product` 与工具前缀。
+2. 若为红豆：`python scripts/hongdou_mcp.py status` 查 `permissions.writeEnabled`；`localConfirmationRequired: true` 时敏感操作会在红豆窗口弹确认，需提示用户。
+3. 若连接失败：原版 Zotero 走 `references/zotero_cli.md`；只读需求直接用 `hongdou_offline.py`。
+
+端点可由 `ZOTERO_MCP_URL` 或 `HONGDOU_MCP_URL` 覆盖（前者优先）。
 
 ## 调用约定
 
 所有工具经统一客户端调用：
 
 ```bash
+python scripts/hongdou_mcp.py detect                          # 探测后端
 python scripts/hongdou_mcp.py discover --category 检索       # 按类别列工具
 python scripts/hongdou_mcp.py call <工具名> --arg key=value   # 调用任意工具
 python scripts/hongdou_mcp.py quick "关键词" --limit 10       # 快速检索
@@ -79,6 +85,7 @@ python scripts/hongdou_mcp.py status                          # 服务状态
 红豆运行时独占 sqlite，直连会报 `database is locked`。用 `scripts/hongdou_offline.py` 复制主库 + WAL + SHM 到临时目录后只读查询，不碰原库：
 
 ```bash
+python scripts/hongdou_offline.py locate            # 确认定位到哪个库
 python scripts/hongdou_offline.py stats
 python scripts/hongdou_offline.py search "关键词" --limit 20
 python scripts/hongdou_offline.py collections
@@ -90,13 +97,13 @@ python scripts/hongdou_offline.py tags --limit 30
 python scripts/hongdou_offline.py export --format csv|ris
 ```
 
-默认库路径 `D:\Hongdou\zotero.sqlite`，可用环境变量 `HONGDOU_DB` 覆盖。此模式**只读**，且不覆盖在线检索、批注、同步等能力。
+自动定位优先级：环境变量 `HONGDOU_DB` / `ZOTERO_DB` → 红豆 prefs.js 的 dataDir → Zotero prefs.js → `~/Zotero/zotero.sqlite`。此模式**只读**，且不覆盖在线检索、批注、同步等能力。原版 Zotero 需要读写时用 `zotero-cli`，见 `references/zotero_cli.md`。
 
 ## 故障排查
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
-| 连不上 18500 | 红豆未启动 | 启动红豆后重试 |
+| 连不上 18500 | 红豆未启动 / 原版 Zotero 无内置 MCP | 红豆：启动后重试；原版 Zotero：走 `references/zotero_cli.md` 或离线脚本 |
 | `/api/*` 返回 403 Local API is not enabled | 本地 API 开关关闭 | 见下方开启步骤 |
 | 数据库 locked | 红豆运行中 | 用离线回退脚本，勿直连 |
 | 写入被拒 | writeEnabled=false 或需本地确认 | 查 status；提示用户在红豆窗口确认 |
@@ -107,9 +114,10 @@ python scripts/hongdou_offline.py export --format csv|ris
 
 ## 资源
 
-- `scripts/hongdou_mcp.py` — MCP 客户端（零依赖，discover/call/quick/status/raw）
-- `scripts/hongdou_offline.py` — SQLite 副本只读桥接（9 个命令）
-- `references/tools_full.json` — 88 个工具的完整 JSON Schema
+- `scripts/hongdou_mcp.py` — MCP 客户端（零依赖，detect/discover/call/quick/status/raw）
+- `scripts/hongdou_offline.py` — 红豆/Zotero SQLite 副本只读桥接（10 个命令）
+- `references/zotero_cli.md` — 原版 Zotero 读写接入（zotero-cli）
+- `references/tools_full.json` — 红豆 88 个工具的完整 JSON Schema
 - `references/tools_cheatsheet.md` — 工具速查（按类别，含关键参数）
 - `references/note_workflow.md` — 文献笔记两遍法流程
 - `references/note_template.md` — 7 段结构化笔记模板
