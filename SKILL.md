@@ -118,6 +118,21 @@ python scripts/hongdou_offline.py export --format csv|ris
 | 写入被拒 | writeEnabled=false 或需本地确认 | 查 status；提示用户在红豆窗口确认 |
 | 在线检索 awaiting_user | 渠道需登录/验证 | 引导用户在红豆完成验证，再按 taskId 取结果 |
 | 语义检索无结果 | 索引未建 | `hongdou_get_semantic_index_status` 查状态，`hongdou_manage_semantic_index` 建索引 |
+| 导入后多出空分类（名为 `62` 或整条路径） | `hongdou_add_by_doi` 的 `collections` 只做**名称精确匹配**，找不到同名就**新建**，不解析路径也不接受 ID | 导入时**不要传 `collections`**；入库后用下方「归入分类」的可靠路径处理，再删掉误建的空分类 |
+| 导入后多出「名为路径的重复分类」 | `hongdou_manage_collections` 也只做名称匹配，传路径会失败或误建 | 见下方「归入分类」 |
+| `AMBIGUOUS_COLLECTION` | 多个分类重名（如两处「论文引用」） | MCP 无解（schema 不暴露 collectionID），改走本地 API 写 `collections` key |
+| `manage_collections` 返回 success 但 `collectionsAdded:0` | 高风险操作需本机弹窗确认，未确认则空操作 | 提示用户在红豆窗口点确认，再复查 `collections` |
+
+### 归入分类（可靠路径）
+
+MCP 两个工具的分类参数都只认**分类名**，重名时无解，因此重名场景一律走本地 API：
+
+1. 取持久 key：`POST /api/local/authorize`，body `{"appName":"WorkBuddy"}`，**请用户在弹窗选「始终允许」**（`remember:true` 才会持久；选「允许」是一次性 key，首次请求即被消费）。
+2. 读条目版本号：`GET /api/users/0/items/<itemKey>` → `version`。
+3. 写分类：`PATCH /api/users/0/items/<itemKey>`，body `{"collections":["<collectionKey>"]}`，**必须带** `If-Unmodified-Since-Version: <version>`，否则 428。
+4. Header 需 `Zotero-API-Version: 3` + `Zotero-Server-ID: <从 /api/ 响应头取>` + `Zotero-API-Key: <key>`。
+
+`collections` 是**覆盖**语义，不是追加。分类用 key（`hongdou_get_collections` 返回的 `key` 字段），不是数字 ID。
 
 开启本地 API（仅在需要写或 API 访问时）：编辑 `%APPDATA%\Hongdou\红豆智能文献管理\Profiles\*\prefs.js`，加入 `user_pref("extensions.zotero.httpServer.localAPI.enabled", true);`。**必须先完全退出红豆再改**（退出时红豆会写回配置覆盖修改），改完重启验证 `hongdou_get_status` 的 `writeEnabled`。
 
