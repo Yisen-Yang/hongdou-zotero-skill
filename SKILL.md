@@ -11,12 +11,10 @@ examples_zh:
 - "查一下我文献库里关于衰弱和骨折的文献"
 - "把肌少症分类下的文献导出成 BibTeX"
 - "用两遍法帮我精读这篇 PDF 并生成结构化笔记"
-- "合并我库里的重复条目，先给我看预览"
 examples_en:
 - "Find papers in my library on frailty and fractures"
 - "Export the sarcopenia collection to BibTeX"
 - "Read this PDF with the two-pass method and write a structured note"
-- "Preview duplicate items before merging them"
 agent_created: true
 ---
 
