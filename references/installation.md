@@ -13,8 +13,8 @@
 
 将本 skill 目录放到以下任一位置：
 
-- 用户级：`~/.workbuddy/skills/hongdou-research/`（所有项目可用）
-- 项目级：`<项目>/.workbuddy/skills/hongdou-research/`（仅该项目）
+- 用户级：`~/.workbuddy/skills/hongdou-zotero-skill/`（所有项目可用）
+- 项目级：`<项目>/.workbuddy/skills/hongdou-zotero-skill/`（仅该项目）
 
 重启 WorkBuddy 会话后生效。脚本只用 Python 标准库，无需 pip 安装依赖。
 

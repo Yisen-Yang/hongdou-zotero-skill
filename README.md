@@ -1,6 +1,11 @@
-# Hongdou Research Assistant
+# hongdou-zotero-skill
 
-A [WorkBuddy](https://www.workbuddy.cn/) skill for managing reference libraries built on the Zotero codebase — both **Hongdou (红豆智能文献管理)** and **standard Zotero**. It gives an AI agent search, read, organize, annotate, import/export, and structured literature-note workflows.
+[![version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/Yisen-Yang/hongdou-zotero-skill)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
+[![deps](https://img.shields.io/badge/dependencies-none-brightgreen)](scripts)
+
+A [WorkBuddy](https://www.workbuddy.cn/) skill for managing reference libraries built on the Zotero codebase — both **Hongdou (红豆智能文献管理)** and **standard Zotero**. It gives an AI agent search, read, organize, annotate, import/export, and structured literature-note workflows through a single zero-dependency Python client.
 
 ## Two backends, one skill
 
@@ -12,10 +17,6 @@ A [WorkBuddy](https://www.workbuddy.cn/) skill for managing reference libraries 
 The client auto-detects the backend and normalizes tool names: `search_items`, `hongdou_search_items`, and `zotero_search_items` all resolve to whatever the connected endpoint actually supports.
 
 > Hongdou's MCP server is its own feature — standard Zotero has no built-in MCP. Standard Zotero 10+ has a read/write local API used by `zotero-cli`; see [`references/zotero_cli.md`](references/zotero_cli.md).
-
-## Why this skill
-
-Hongdou's embedded MCP supports **write operations natively** and adds Chinese academic search channels, cloud sync, and a research assistant. This skill wraps it in a zero-dependency Python client so any WorkBuddy session can drive it, while still working against a plain Zotero library.
 
 ## Features
 
@@ -31,12 +32,16 @@ Hongdou's embedded MCP supports **write operations natively** and adds Chinese a
 
 ## Installation
 
-Copy this folder into either location, then restart the WorkBuddy session:
+```bash
+git clone https://github.com/Yisen-Yang/hongdou-zotero-skill.git
+```
 
-- **User scope**: `~/.workbuddy/skills/hongdou-research/`
-- **Project scope**: `<project>/.workbuddy/skills/hongdou-research/`
+Copy the repository folder into either skill location, then restart the WorkBuddy session:
 
-No third-party Python packages are required — the scripts use only the standard library.
+- **User scope**: `~/.workbuddy/skills/hongdou-zotero-skill/`
+- **Project scope**: `<project>/.workbuddy/skills/hongdou-zotero-skill/`
+
+No third-party Python packages are required — the scripts use only the standard library. Python 3.8+ is recommended.
 
 ## Quick start
 
@@ -85,10 +90,21 @@ See [`references/installation.md`](references/installation.md) for details.
 While Hongdou is running it locks `zotero.sqlite`. `scripts/hongdou_offline.py` copies the database plus WAL/SHM into a temporary directory and queries the copy — read-only, never touching the original:
 
 ```bash
+python scripts/hongdou_offline.py locate
 python scripts/hongdou_offline.py stats
 python scripts/hongdou_offline.py search "fracture" --limit 20
 python scripts/hongdou_offline.py export --format ris
 ```
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Cannot connect to port 18500 | Hongdou not running / standard Zotero has no MCP | Start Hongdou, or use the offline bridge / `zotero-cli` |
+| `403 Local API is not enabled` | Local API switch off | Follow the three steps above |
+| `database is locked` | Hongdou is running | Use the offline bridge; never connect directly |
+| Write rejected | `writeEnabled: false` or local confirmation pending | Check `status`; confirm in the Hongdou window |
+| Semantic search returns nothing | Index not built | `hongdou_get_semantic_index_status` then `hongdou_manage_semantic_index` |
 
 ## Contents
 
@@ -100,6 +116,22 @@ python scripts/hongdou_offline.py export --format ris
 - `references/tools_cheatsheet.md` — tool quick reference by category
 - `references/note_workflow.md` / `note_template.md` — two-pass reading workflow and 7-section note template
 - `references/installation.md` — installation, environment adaptation, API setup
+
+## Changelog
+
+### 1.1.0
+- Auto-detect backend (Hongdou MCP vs Zotero-compatible MCP)
+- Normalize tool names across `hongdou_` / `zotero_` / short forms
+- Offline SQLite bridge auto-locates Hongdou and Zotero libraries
+- Add `references/zotero_cli.md` for standard Zotero read/write
+
+### 1.0.0
+- Initial release: zero-dependency MCP client for Hongdou's 88-tool server
+- Offline read-only fallback, literature-note workflow, Chinese/English docs
+
+## Contributing
+
+Issues and pull requests are welcome at <https://github.com/Yisen-Yang/hongdou-zotero-skill>. When reporting a connection problem, include the output of `hongdou_mcp.py detect` and your Hongdou/Zotero version.
 
 ## License
 

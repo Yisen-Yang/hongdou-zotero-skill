@@ -1,7 +1,7 @@
 ---
-name: hongdou-research
-display_name: 红豆文献管理研究助手
-display_name_en: Hongdou Research Assistant
+name: hongdou-zotero-skill
+display_name: 红豆 / Zotero 文献研究助手
+display_name_en: Hongdou & Zotero Research Assistant
 description: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。当用户提到红豆、Zotero、文献库、我的文献、查文献、整理文献、导入 DOI、导出 BibTeX、生成参考文献、查重合并、读 PDF、做文献笔记时使用。触发词：红豆、Zotero、文献管理、查文献、整理文献库、导入文献、导出 bibtex、生成参考文献、文献笔记、精读论文。"
 description_zh: "管理红豆智能文献管理（Hongdou）或原版 Zotero 文献库：检索、读取、批量整理、PDF 批注、在线检索、导入导出、文献笔记整理与两遍法拆解。"
 description_en: "Manage Hongdou or standard Zotero libraries: search, read, organize, annotate, import/export, and literature-note workflows."
@@ -9,7 +9,7 @@ version: 1.1.0
 agent_created: true
 ---
 
-# 红豆文献管理研究助手
+# 红豆 / Zotero 文献研究助手
 
 ## 概述
 
